@@ -2,7 +2,7 @@
 
 A portable pre-race utility for **Le Mans Ultimate on Windows x64**. It finds the Steam installation, previews a conservative graphics profile and backs up the original settings before applying changes. Aimed at systems with limited CPU time, memory or GPU headroom.
 
-**[Download the Windows executable](https://github.com/hidsp/lmu-lowend-optimizer/releases/download/v0.1.0/LMU-Lowend-Optimizer.exe)** · [Release notes and checksums](https://github.com/hidsp/lmu-lowend-optimizer/releases/tag/v0.1.0) · [Verification](VERIFICATION.md)
+**[Download the Windows executable](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/02110ec67dd279c2f404d449097a011fe03e68f7/LMU-Lowend-Optimizer.exe)** · [Release notes and checksums](https://github.com/hidsp/lmu-lowend-optimizer/releases/tag/v0.1.0) · [Verification](VERIFICATION.md)
 
 > Experimental preview. The executable is unsigned. Tests used a synthetic installation under Wine. Actual Windows hardware, the current game build and anti-cheat compatibility still need validation. No FPS gain is promised.
 
