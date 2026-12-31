@@ -225,6 +225,18 @@ fn splice(s: &str, mut changes: Vec<(usize, usize, String)>) -> R<String> {
     positions(&out)?;
     Ok(out)
 }
+// Accept the exact single-precision round-trip of our garage target.
+// A tolerance could silently overwrite a different, deliberately selected value.
+fn matches_target(key: &str, actual: &str, target: &str) -> bool {
+    if actual == target {
+        return true;
+    }
+    key == "Garage Car Detail"
+        && target == "0.01"
+        && actual
+            .parse::<f64>()
+            .is_ok_and(|n| n == 0.01_f64 || n == f64::from(0.01_f32))
+}
 pub fn plan(s: &str, mode: Mode) -> R<Plan> {
     let mut changes = vec![];
     let mut lines = vec![];
@@ -248,14 +260,30 @@ pub fn plan(s: &str, mode: Mode) -> R<Plan> {
                 lines.push(format!("  {title}    {val} -> {new}"));
                 changes.push((val.as_ptr() as usize - s.as_ptr() as usize, val.len(), new));
             }
-            Decision::Keep => kept.push(format!("  {title}    {val}")),
+            Decision::Keep => {
+                let shown = if key == "Garage Car Detail" && matches_target(key, val, "0.01") {
+                    "0.01"
+                } else {
+                    val
+                };
+                kept.push(format!("  {title}    {shown}"))
+            }
             Decision::Unknown => {
                 let value = if val.parse::<i32>().is_ok() {
                     val
                 } else {
                     "unrecognized format"
                 };
-                skipped.push(format!("  {title}    {value}"));
+                let why = if val.parse::<u32>().is_ok() {
+                    if hint.is_some() {
+                        "level mapping unclear"
+                    } else {
+                        "level mapping missing"
+                    }
+                } else {
+                    "unsupported value"
+                };
+                skipped.push(format!("  {title}    {value}    ({why})"));
             }
             Decision::Ignore => (),
         }
@@ -265,10 +293,10 @@ pub fn plan(s: &str, mode: Mode) -> R<Plan> {
     } else if kept.is_empty() {
         "No supported values found. Profile NOT verified."
     } else {
-        "Only the checked values meet this profile."
+        "No edits needed for the recognized values. Skipped fields were not assessed."
     };
     let summary = format!(
-        "{mode:?}   |   {} changes   |   {} within limits   |   {} skipped\r\n{status}",
+        "Preview {mode:?}   |   {} changes   |   {} within limits   |   {} skipped\r\n{status}",
         lines.len(),
         kept.len(),
         skipped.len()
@@ -294,7 +322,17 @@ pub fn plan(s: &str, mode: Mode) -> R<Plan> {
         summary,
     })
 }
+pub struct RestoreCheck {
+    pub text: String,
+    pub applied: usize,
+    pub original: usize,
+}
 pub fn revert(current: &str, before: &str, mode: Mode) -> R<String> {
+    Ok(check_restore(current, before, mode)?.text)
+}
+pub fn check_restore(current: &str, before: &str, mode: Mode) -> R<RestoreCheck> {
+    let mut original = 0;
+
     let old = positions(before)?;
     let now = positions(current)?;
     let mut edits = vec![];
@@ -302,8 +340,8 @@ pub fn revert(current: &str, before: &str, mode: Mode) -> R<String> {
         let hint = old.get(&(key.0.clone(), format!("{}#", key.1))).copied();
         if let Decision::Edit(new) = decide(mode, &key.1, v, hint) {
             match now.get(key) {
-                Some(actual) if *actual == v => (),
-                Some(actual) if *actual == new => edits.push((
+                Some(actual) if *actual == v => original += 1,
+                Some(actual) if matches_target(&key.1, actual, &new) => edits.push((
                     actual.as_ptr() as usize - current.as_ptr() as usize,
                     actual.len(),
                     v.to_string(),
@@ -317,7 +355,12 @@ pub fn revert(current: &str, before: &str, mode: Mode) -> R<String> {
             }
         }
     }
-    splice(current, edits)
+    let applied = edits.len();
+    Ok(RestoreCheck {
+        text: splice(current, edits)?,
+        applied,
+        original,
+    })
 }
 pub fn verify_sample() -> R<()> {
     let raw="\u{feff}{\r\n \"Graphic Options\":{\"Garage Car Detail\":0.1000,\"Max Visible Vehicles\":26,\"Motion blur\":true},\"Other\":{ \"FFB\": 0.653 } }\r\n";
@@ -417,5 +460,60 @@ mod tests {
             let s = format!(r#"{{"Graphics":{{"Shadows":3,"Shadows#":"{hint}"}}}}"#);
             assert_eq!(plan(&s, Mode::Performance).unwrap().text, s);
         }
+    }
+
+    #[test]
+    fn garage_float_after_game_save() {
+        let before = r#"{"Graphic Options":{"Garage Car Detail":0.50},"Other":1}"#;
+        let stored = f64::from(0.01_f32).to_string();
+        let saved = plan(before, Mode::Race)
+            .unwrap()
+            .text
+            .replace("0.01", &stored)
+            .replace(r#""Other":1"#, r#""Other":2"#);
+        assert_eq!(
+            revert(&saved, before, Mode::Race).unwrap(),
+            before.replace(r#""Other":1"#, r#""Other":2"#)
+        );
+    }
+
+    #[test]
+    fn exact_garage_target_only() {
+        let old = r#"{"Garage Car Detail":0.2}"#;
+        for mode in [Mode::Legacy, Mode::Race, Mode::Performance] {
+            for repr in ["1e-2", "0.010000", &f64::from(0.01_f32).to_string()] {
+                let s = format!(r#"{{"Garage Car Detail":{repr}}}"#);
+                assert_eq!(revert(&s, old, mode).unwrap(), old);
+            }
+            for other in [
+                "0.00999",
+                "0.0099999999",
+                "0.010000001",
+                "null",
+                r#""0.01""#,
+            ] {
+                let s = format!(r#"{{"Garage Car Detail":{other}}}"#);
+                assert!(revert(&s, old, mode).is_err());
+            }
+        }
+        assert!(revert(r#"{"Motion blur":0.0}"#, r#"{"Motion blur":1}"#, Mode::Race).is_err());
+    }
+    #[test]
+    fn separate_coverage_from_backup() {
+        let s = r#"{"Graphic Options":{"Texture Detail":1,"Opponent Detail":0,"Motion blur":0,"Max Visible Vehicles":9,"Garage Car Detail":0.01,"Shadows":1,"Shadows#":"0=Off 1=Low 2=High"}}"#;
+        let p = plan(s, Mode::Race).unwrap();
+        assert_eq!(p.text, s);
+        assert!(p
+            .summary
+            .contains("0 changes   |   4 within limits   |   2 skipped"));
+        assert_eq!(p.report.matches("level mapping missing").count(), 2);
+        let old = s
+            .replace("0.01", "0.4")
+            .replace("Vehicles\":9", "Vehicles\":18");
+        let applied = plan(&old, Mode::Race).unwrap().text;
+        let a = check_restore(&applied, &old, Mode::Race).unwrap();
+        assert_eq!((a.applied, a.original), (2, 0));
+        let b = check_restore(&old, &old, Mode::Race).unwrap();
+        assert_eq!((b.applied, b.original), (0, 2));
     }
 }

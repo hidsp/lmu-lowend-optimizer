@@ -3,12 +3,12 @@
 10 ICON "app.ico"
 101 DIALOGEX 0,0,418,328
 STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "LMU Lowend Optimizer   /   0.2.0"
+CAPTION "LMU Lowend Optimizer   /   0.2.1"
 FONT 10, "Segoe UI"
 BEGIN
  ICON 10, -1, 13,12,24,24
  LTEXT "LE MANS ULTIMATE     /     GRAPHICS PROFILE", -1, 44,11,330,11
- LTEXT "Keep LMU closed until you finish. Apply only after reviewing the list.", -1,44,25,364,12
+ LTEXT "Keep LMU closed for edits. Use Benchmark during practice.", -1,44,25,364,12
  CONTROL "Performance     /     Cap traffic at 8, reduce headlights and effects",1006,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,46,393,13
  LTEXT "Off uses Race (10 cars). Check traffic and night visibility before racing.",-1,13,62,392,14
  GROUPBOX "Profile preview and system details",-1,11,81,396,158

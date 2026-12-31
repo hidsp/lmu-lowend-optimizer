@@ -1,4 +1,4 @@
-# Verification report for v0.2.0
+# Verification report for v0.2.1
 
 A Windows x64 GUI build was cross-compiled on Linux with Rust 1.90.0, LLVM-MinGW and the locked dependencies. The release executable was checked for non-system runtime DLL requirements. The test binary ran under Wine 12.0-rc2.
 
@@ -11,7 +11,11 @@ A Windows x64 GUI build was cross-compiled on Linux with Rust 1.90.0, LLVM-MinGW
 | Text quality levels and caps | Pass |
 | Steam library parser, process names, process enumeration and file replacement | Pass |
 
-Twenty-one automated tests passed. New coverage checks the difference between unsupported and compliant values, the Performance round trip, legacy journals and enum ambiguity. A separate GUI check used a synthetic Steam directory and a placeholder executable in a disposable Wine prefix. The test fixture was already within the original caps. Performance offered seven changes, left an unlabelled numeric shadow setting untouched and recovered the original file byte for byte after Apply and Restore. These counts apply to the fixture only. Windows account preferences were left off for this GUI test.
+Twenty-four automated tests passed. New coverage checks the difference between unsupported and compliant values, the Performance round trip, legacy journals and enum ambiguity. A separate GUI check used a synthetic Steam directory and a placeholder executable in a disposable Wine prefix. The test fixture was already within the original caps. Performance offered seven changes, left an unlabelled numeric shadow setting untouched and recovered the original file byte for byte after Apply and Restore. These counts apply to the fixture only. Windows account preferences were left off for this GUI test.
+
+## Restore regression
+
+A regression test against 0.2.0 reproduced an incorrect conflict when the saved 0.01 garage detail target was written back as a single-precision value expanded to double precision. The updated build passes the same test and rejects other nearby numbers. In a separate GUI test under Wine, the published 0.2.0 executable made three changes to a synthetic file. After the simulated numeric conversion, 0.2.1 detected all three matching edits and restored the original bytes. The preview separately reported four compliant controls and two unverified numeric levels. No live game or personal files were used.
 
 ## Timing and automatic tuning
 

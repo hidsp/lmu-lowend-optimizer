@@ -198,9 +198,6 @@ pub fn audit(mode: Mode) -> String {
         ..Default::default()
     };
     let mut t = String::new();
-    if backup_active() {
-        t.push_str("BACKUP ACTIVE - Restore before switching profiles.\r\n");
-    }
     if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() {
         let g = 1073741824.;
         t.push_str(&format!(
@@ -254,13 +251,18 @@ pub fn audit(mode: Mode) -> String {
                     }
                 )
             }
-            t += &format!("{}\r\n", p.display());
-            match fs::read_to_string(p)
-                .map_err(err)
-                .and_then(|s| profile::plan(&s, mode))
-            {
-                Ok(plan) => t = format!("{}\r\n\r\n{}", plan.report, t),
-                Err(e) => t += &e,
+            let shown = p.to_string_lossy();
+            t += &format!("{}\r\n", shown.strip_prefix(r"\\?\").unwrap_or(&shown));
+            match fs::read_to_string(&p).map_err(err).and_then(|s|{
+                let mut report=profile::plan(&s,mode)?.report;
+                if backup_active(){
+                    let state=backup_summary(&p,&s).unwrap_or_else(|e|format!("Backup check failed. {e}"));
+                    report=format!("BACKUP ACTIVE   |   {state}\r\nBenchmark measures only. Restore before applying another profile.\r\n\r\n{}",report.replace("Ready for review","Preview only while a backup is active."));
+                }
+                Ok(report)
+            }){
+                Ok(report)=>t=format!("{report}\r\n\r\n{t}"),
+                Err(e)=>t+=&e,
             }
         }
         Err(e) => t += &e,
@@ -488,19 +490,35 @@ fn archive(dst: &Path) -> R<()> {
     )
     .map_err(err)
 }
-pub fn rollback() -> R<String> {
-    guard()?;
-    let j = journal()?;
+fn backup_summary(path: &Path, current: &str) -> R<String> {
+    let job = read_job(&journal()?)?;
+    if job.game != path.to_string_lossy() {
+        return Err("Backup belongs to a different installation.".into());
+    }
+    let state = profile::check_restore(current, &job.original, job.mode)?;
+    let total = state.applied + state.original;
+    let windows = job.settings.iter().flatten().count();
+    Ok(format!(
+        "{:?}   |   {}/{} graphics edits match   |   {} Windows entries saved",
+        job.mode, state.applied, total, windows
+    ))
+}
+fn read_job(j: &Path) -> R<Job> {
     if !j.is_file() {
         return Err("No active backup found.".into());
     }
-    normal(&j, false)?;
-    let raw = fs::read_to_string(&j).map_err(err)?;
+    normal(j, false)?;
+    let raw = fs::read_to_string(j).map_err(err)?;
     let (hash, s) = raw.split_once('\n').ok_or("Invalid journal")?;
     if hash != sha(s) {
         return Err("Damaged journal".into());
     }
-    let job: Job = serde_json::from_str(s).map_err(err)?;
+    serde_json::from_str(s).map_err(err)
+}
+pub fn rollback() -> R<String> {
+    guard()?;
+    let j = journal()?;
+    let job = read_job(&j)?;
     job.execute(true)?;
     archive(&j)?;
     Ok("Settings restored. Unrelated game changes were kept.".into())

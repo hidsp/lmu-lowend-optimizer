@@ -2,9 +2,15 @@
 
 A portable benchmark and graphics tuner for **Le Mans Ultimate on Windows x64**. It finds the Steam installation, previews two graphics profiles and backs up the original settings before applying changes. Aimed at systems with limited CPU time, memory or GPU headroom.
 
-**[Download the Windows executable](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/863a14f0c9aae136013d41967f808df3034258bc/LMU-Lowend-Optimizer.exe)** · [Release notes and checksums](https://github.com/hidsp/lmu-lowend-optimizer/releases/tag/v0.2.0) · [Verification](VERIFICATION.md)
+**[Download the Windows executable](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/cfcd59c738b2d1e2d72231ed65420b0bbeed03b2/LMU-Lowend-Optimizer.exe)** · [Release notes and checksums](https://github.com/hidsp/lmu-lowend-optimizer/releases/tag/v0.2.1) · [Verification](VERIFICATION.md)
 
 > Experimental preview. The executable is unsigned. Tests used a synthetic installation under Wine. Actual Windows hardware, the current game build and anti-cheat compatibility still need validation. No FPS gain is promised.
+
+## Upgrading from 0.2.0
+
+Close the old utility and start the new EXE. Keep the existing backup folder. **Backup active** shows the recorded profile and how many previously changed graphics fields still match their targets. The Windows count only reflects saved entries. **Preview** describes the selected profile and any remaining changes. It may show zero while earlier edits are still active. Leave the backup in place to benchmark the current settings. Use Restore with LMU closed if you want to undo the earlier changes and enable a new automatic tune.
+
+The garage detail target 0.01 can be stored in a longer single-precision representation. Restore now handles this exact conversion while protecting other edits. A skipped numeric level means the file did not supply a usable mapping for that control.
 
 ## Automatic tuning for a 60 Hz display
 
