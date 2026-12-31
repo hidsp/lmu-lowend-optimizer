@@ -1,18 +1,18 @@
-# LMU Lowend Optimizer 0.1.0
+# LMU Lowend Optimizer 0.2.0
 
-[**Download EXE**](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/02110ec67dd279c2f404d449097a011fe03e68f7/LMU-Lowend-Optimizer.exe) · [**Portable ZIP**](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/02110ec67dd279c2f404d449097a011fe03e68f7/LMU-Lowend-Optimizer-v0.1.0-win64.zip) · [SHA-256 checksums](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/02110ec67dd279c2f404d449097a011fe03e68f7/SHA256SUMS.txt)
+[**Download EXE**](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/863a14f0c9aae136013d41967f808df3034258bc/LMU-Lowend-Optimizer.exe) · [**Portable ZIP**](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/863a14f0c9aae136013d41967f808df3034258bc/LMU-Lowend-Optimizer-v0.2.0-win64.zip) · [SHA-256 checksums](https://raw.githubusercontent.com/hidsp/lmu-lowend-optimizer/863a14f0c9aae136013d41967f808df3034258bc/SHA256SUMS.txt)
 
-[Source and usage](https://github.com/hidsp/lmu-lowend-optimizer/tree/v0.1.0) · [Verification report](https://github.com/hidsp/lmu-lowend-optimizer/blob/v0.1.0/VERIFICATION.md)
+[Source and usage](https://github.com/hidsp/lmu-lowend-optimizer/tree/v0.2.0) · [Verification report](https://github.com/hidsp/lmu-lowend-optimizer/blob/v0.2.0/VERIFICATION.md)
 
-**Windows x64 · Portable preview**
+**Windows x64 · Portable benchmark and automatic graphics profiles**
 
-Download **LMU-Lowend-Optimizer.exe** and run it outside the game folder, with LMU closed. Choose **Review and apply** to see the exact changes. Close the utility before launching the game through Steam.
+- Open a warmed practice session through Steam. In the optimizer select **Benchmark → Start test**. Leave **Auto tune** checked, confirm and approve the timing helper. Return to LMU within a minute.
+- Drive for **75 seconds** without switching applications. Exit the game normally. Leave the benchmark window open for the result. It can keep your settings, apply Race or apply Performance after protection closes.
+- Select **Restore** with the game closed to undo. An existing backup allows measurement only. Performance can reduce visibility to eight cars and two headlights. Check in practice before racing.
+- **Import CSV** accepts a 60-second PresentMon log with MsBetweenPresents. Manual profiles and CSV analysis work without elevation.
 
-- Local Steam library detection and a small set of graphics adjustments.
-- Available memory, process commit headroom, storage and background app summary.
-- Backup before writing, conflict detection and a Restore button.
-- Optional account-wide Windows Game Mode and Xbox capture changes, off by default.
+This build distinguishes compliant and unsupported settings. The automatic path changes only recognized graphics fields. A separate read-only Windows ETW helper measures DXGI submission intervals. FPS reported here is application submission rate. No screen capture, injection, frame generation or new driver.
 
-Nine tests passed under Wine. An additional GUI round trip restored a synthetic settings file byte for byte. Live Windows performance and anti-cheat compatibility remain unverified. Unknown numeric quality levels are skipped. The EXE is unsigned. The ZIP includes the executable, instructions and third-party notices.
+Twenty-one tests passed under Wine using synthetic inputs. Live Windows ETW, hardware gains, LMU and anti-cheat compatibility remain unverified. Only measure where permitted. Never disable protection.
 
-Use `Get-FileHash .\LMU-Lowend-Optimizer.exe -Algorithm SHA256` to compare with the release checksum file.
+The executable is unsigned. Verify it with `Get-FileHash .\LMU-Lowend-Optimizer.exe -Algorithm SHA256` and the checksum file.

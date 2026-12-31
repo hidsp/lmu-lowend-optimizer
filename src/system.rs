@@ -1,4 +1,4 @@
-use crate::profile::{self, err, R};
+use crate::profile::{self, err, Mode, R};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -178,7 +178,7 @@ pub fn processes() -> R<Vec<(u32, String)>> {
         Ok(rows)
     }
 }
-fn guard() -> R<()> {
+pub fn guard() -> R<()> {
     if processes()?.iter().any(|(_, name)| {
         is_lmu(name)
             || name.eq_ignore_ascii_case("start_protected_game.exe")
@@ -192,12 +192,15 @@ fn guard() -> R<()> {
         Ok(())
     }
 }
-pub fn audit() -> String {
+pub fn audit(mode: Mode) -> String {
     let mut m = MEMORYSTATUSEX {
         dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
         ..Default::default()
     };
     let mut t = String::new();
+    if backup_active() {
+        t.push_str("BACKUP ACTIVE - Restore before switching profiles.\r\n");
+    }
     if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() {
         let g = 1073741824.;
         t.push_str(&format!(
@@ -254,10 +257,9 @@ pub fn audit() -> String {
             t += &format!("{}\r\n", p.display());
             match fs::read_to_string(p)
                 .map_err(err)
-                .and_then(|s| profile::plan(&s))
+                .and_then(|s| profile::plan(&s, mode))
             {
-                Ok(plan) if !plan.lines.is_empty() => t += &plan.lines.join("\r\n"),
-                Ok(_) => t += "No eligible graphics changes. Unknown settings are left alone.",
+                Ok(plan) => t = format!("{}\r\n\r\n{}", plan.report, t),
                 Err(e) => t += &e,
             }
         }
@@ -340,16 +342,21 @@ fn put(i: usize, v: u32) -> R<()> {
 }
 #[derive(Serialize, Deserialize)]
 pub struct Job {
+    #[serde(default)]
+    mode: Mode,
     game: String,
     original: String,
     settings: [Option<u32>; 3],
 }
 impl Job {
-    pub fn prepare(system: bool) -> R<(Self, String)> {
+    pub fn prepare(system: bool, mode: Mode) -> R<(Self, String)> {
         guard()?;
         let path = find()?;
         let original = fs::read_to_string(&path).map_err(err)?;
-        let p = profile::plan(&original)?;
+        if backup_active() {
+            return Err("Backup active. Use Restore before applying another profile.".into());
+        }
+        let p = profile::plan(&original, mode)?;
         let mut lines = p.lines;
         let mut settings = [None; 3];
         if system {
@@ -364,10 +371,11 @@ impl Job {
         }
         if lines.is_empty() {
             return Err(
-                "No changes. Settings already match or your build uses different keys.".into(),
+                format!("Nothing written. {}\r\n\r\nSee the list of checked and skipped settings in the main window.",p.summary),
             );
         }
         let job = Self {
+            mode,
             game: path.to_string_lossy().to_string(),
             original,
             settings,
@@ -410,12 +418,12 @@ impl Job {
         }
         let current = fs::read_to_string(&path).map_err(err)?;
         let goal = if undo {
-            profile::revert(&current, &self.original)?
+            profile::revert(&current, &self.original, self.mode)?
         } else {
             if current != self.original {
                 return Err("Settings changed after preview".into());
             }
-            profile::plan(&current)?.text
+            profile::plan(&current, self.mode)?.text
         };
         if current != goal {
             replace(&path, &current, &goal)?
@@ -454,6 +462,14 @@ fn safe_new(path: &Path, b: &[u8]) -> R<()> {
         .open(path)
         .map_err(err)?;
     f.write_all(b).and_then(|_| f.sync_all()).map_err(err)
+}
+pub fn backup_active() -> bool {
+    std::env::var_os("LOCALAPPDATA").is_some_and(|p| {
+        PathBuf::from(p)
+            .join("LmuLowendOptimizer")
+            .join("active.json")
+            .is_file()
+    })
 }
 fn journal() -> R<PathBuf> {
     let d = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("LocalAppData unavailable")?)
@@ -532,6 +548,13 @@ mod tests {
         )
     }
     #[test]
+    fn read_old_journal() {
+        let j: Job =
+            serde_json::from_str(r#"{"game":"x","original":"{}","settings":[null,null,null]}"#)
+                .unwrap();
+        assert_eq!(j.mode, Mode::Legacy);
+    }
+    #[test]
     fn names() {
         assert!(is_lmu("Le Mans Ultimate.exe"));
         assert!(!is_lmu("SomethingElse.exe"));
@@ -552,13 +575,13 @@ mod tests {
         safe_new(&p, original.as_bytes()).unwrap();
         let path = fs::canonicalize(&p).unwrap();
         checkpath(&path).unwrap();
-        let adjusted = profile::plan(original).unwrap().text;
+        let adjusted = profile::plan(original, Mode::Race).unwrap().text;
         replace(&path, original, &adjusted).unwrap();
         assert_eq!(fs::read_to_string(&p).unwrap(), adjusted);
         replace(
             &path,
             &adjusted,
-            &profile::revert(&adjusted, original).unwrap(),
+            &profile::revert(&adjusted, original, Mode::Race).unwrap(),
         )
         .unwrap();
         assert_eq!(fs::read(&p).unwrap(), original.as_bytes());

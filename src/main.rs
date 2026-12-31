@@ -1,7 +1,12 @@
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
+#[cfg(windows)]
+mod bench_ui;
+mod benchmark;
 mod profile;
 #[cfg(windows)]
 mod system;
+#[cfg(windows)]
+mod trace;
 #[cfg(windows)]
 mod app {
     use crate::system::*;
@@ -16,8 +21,15 @@ mod app {
     unsafe fn msg(h: HWND, s: &str, style: MESSAGEBOX_STYLE) -> bool {
         MessageBoxW(h, &HSTRING::from(s), w!("LMU Lowend Optimizer"), style) == IDYES
     }
+    unsafe fn mode(h: HWND) -> crate::profile::Mode {
+        if IsDlgButtonChecked(h, 1006) == 1 {
+            crate::profile::Mode::Performance
+        } else {
+            crate::profile::Mode::Race
+        }
+    }
     unsafe fn refresh(h: HWND) {
-        let _ = SetDlgItemTextW(h, 1001, &HSTRING::from(audit()));
+        let _ = SetDlgItemTextW(h, 1001, &HSTRING::from(audit(mode(h))));
     }
     unsafe fn present(h: HWND, result: Result<String, String>) {
         match result {
@@ -47,7 +59,11 @@ mod app {
                 2 => {
                     let _ = EndDialog(h, 0);
                 }
-                1003 => refresh(h),
+                1003 | 1006 => refresh(h),
+                1007 => {
+                    crate::bench_ui::open(h);
+                    refresh(h);
+                }
                 1004 => {
                     if msg(
                         h,
@@ -57,9 +73,14 @@ mod app {
                         present(h, rollback())
                     }
                 }
-                1005 => match Job::prepare(IsDlgButtonChecked(h, 1002) == 1) {
+                1005 => match Job::prepare(IsDlgButtonChecked(h, 1002) == 1, mode(h)) {
                     Ok((job, changes)) => {
-                        let prompt=format!("Apply these changes?\r\n\r\n{changes}\r\n\r\nA backup will be created in %LOCALAPPDATA%\\LmuLowendOptimizer. Keep the game closed until this finishes.");
+                        let caution = if mode(h) == crate::profile::Mode::Performance {
+                            "Performance may hide nearby cars and lights. Check visibility in practice first.\r\n\r\n"
+                        } else {
+                            ""
+                        };
+                        let prompt=format!("{caution}Apply these changes?\r\n\r\n{changes}\r\n\r\nA backup will be created in %LOCALAPPDATA%\\LmuLowendOptimizer. Keep the game closed until this finishes.");
                         if msg(h, &prompt, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) {
                             present(h, job.commit())
                         }
@@ -107,6 +128,14 @@ mod app {
     }
 }
 fn main() {
+    #[cfg(windows)]
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|s| s == "--measure-lmu")
+    {
+        let result = unsafe { trace::run() };
+        std::process::exit(result.map(|s| s.encode()).unwrap_or_else(|e| e) as i32);
+    }
     if profile::verify_sample().is_err() {
         std::process::exit(2)
     }

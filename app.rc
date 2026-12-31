@@ -1,20 +1,42 @@
 #include <windows.h>
 1 24 "app.manifest"
 10 ICON "app.ico"
-101 DIALOGEX 0,0,410,266
+101 DIALOGEX 0,0,418,328
 STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "LMU Lowend Optimizer"
+CAPTION "LMU Lowend Optimizer   /   0.2.0"
 FONT 10, "Segoe UI"
 BEGIN
  ICON 10, -1, 13,12,24,24
- LTEXT "LE MANS ULTIMATE     /     LOW-END PROFILE", -1, 44,11,330,11
- LTEXT "Close LMU before applying. Start the game through Steam afterwards.", -1,44,25,354,12
- GROUPBOX "System and proposed graphics changes",-1,11,46,388,129
- EDITTEXT 1001,20,61,370,104, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
- CONTROL "Also tune Windows Game Mode and disable Xbox clip capture for this account",1002,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,184,385,13
- LTEXT "The optional Windows settings affect other games. Only existing values are changed.",-1,13,201,383,18
- PUSHBUTTON "Refresh",1003,12,232,65,21
- PUSHBUTTON "Restore",1004,83,232,70,21
- PUSHBUTTON "Close",IDCANCEL,228,232,62,21
- DEFPUSHBUTTON "Review and apply",1005,296,232,102,21
+ LTEXT "LE MANS ULTIMATE     /     GRAPHICS PROFILE", -1, 44,11,330,11
+ LTEXT "Keep LMU closed until you finish. Apply only after reviewing the list.", -1,44,25,364,12
+ CONTROL "Performance     /     Cap traffic at 8, reduce headlights and effects",1006,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,46,393,13
+ LTEXT "Off uses Race (10 cars). Check traffic and night visibility before racing.",-1,13,62,392,14
+ GROUPBOX "Profile preview and system details",-1,11,81,396,158
+ EDITTEXT 1001,20,96,378,133, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+ CONTROL "Also tune Windows Game Mode and disable Xbox clip capture for this account",1002,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,247,395,13
+ LTEXT "This optional Windows setting affects other games. Leave unchecked for LMU only.",-1,13,264,394,19
+ PUSHBUTTON "Refresh",1003,12,294,65,21
+ PUSHBUTTON "Restore",1004,83,294,70,21
+ PUSHBUTTON "Benchmark...",1007,159,294,72,21
+ PUSHBUTTON "Close",IDCANCEL,236,294,62,21
+ DEFPUSHBUTTON "Review and apply",1005,304,294,102,21
+END
+102 DIALOGEX 0,0,410,287
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "LMU Lowend Optimizer   /   Benchmark"
+FONT 10, "Segoe UI"
+BEGIN
+ ICON 10,-1,13,12,24,24
+ LTEXT "FRAME TIME TEST     /     60 FPS TARGET",-1,44,12,350,13
+ LTEXT "Windows ETW     |     DXGI Present intervals     |     No screen capture",-1,44,26,354,12
+ LTEXT "1    Start a practice run via Steam. Warm up the track before testing.",-1,15,49,383,13
+ LTEXT "2    Select Start test, approve the timing helper and return to LMU.",-1,15,65,383,13
+ LTEXT "3    Drive for 75 seconds without switching windows. Then exit LMU.",-1,15,81,383,13
+ CONTROL "Auto tune graphics after LMU and protection close",1101,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,105,380,14
+ LTEXT "Graphics only. A backup is created before changes. Closing this dialog cancels any pending tune. Use Restore in the main window to undo.",-1,15,122,380,28
+ GROUPBOX "Benchmark result",-1,12,152,386,87
+ EDITTEXT 1102,20,167,370,63, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+ DEFPUSHBUTTON "Start test",1103,13,251,87,22
+ PUSHBUTTON "Import CSV",1104,106,251,87,22
+ PUSHBUTTON "Close",IDCANCEL,315,251,82,22
 END

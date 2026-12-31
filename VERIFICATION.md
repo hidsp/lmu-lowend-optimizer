@@ -1,4 +1,4 @@
-# Verification report for v0.1.0
+# Verification report for v0.2.0
 
 A Windows x64 GUI build was cross-compiled on Linux with Rust 1.90.0, LLVM-MinGW and the locked dependencies. The release executable was checked for non-system runtime DLL requirements. The test binary ran under Wine 12.0-rc2.
 
@@ -11,7 +11,13 @@ A Windows x64 GUI build was cross-compiled on Linux with Rust 1.90.0, LLVM-MinGW
 | Text quality levels and caps | Pass |
 | Steam library parser, process names, process enumeration and file replacement | Pass |
 
-Nine automated tests passed. A separate GUI check used a synthetic Steam directory and a placeholder executable in a disposable Wine prefix. The preview found four graphics changes. Apply and Restore recovered the original file byte for byte. An additional test applied and restored three simulated current-user preferences. Their real effects are Windows-version dependent.
+Twenty-one automated tests passed. New coverage checks the difference between unsupported and compliant values, the Performance round trip, legacy journals and enum ambiguity. A separate GUI check used a synthetic Steam directory and a placeholder executable in a disposable Wine prefix. The test fixture was already within the original caps. Performance offered seven changes, left an unlabelled numeric shadow setting untouched and recovered the original file byte for byte after Apply and Restore. These counts apply to the fixture only. Windows account preferences were left off for this GUI test.
+
+## Timing and automatic tuning
+
+Synthetic tests cover conversion of QPC ticks, dominant swap chain selection, percentile and preset decisions, invalid samples, mixed PIDs, malformed CSV, the event filter layout and the event decoder with test presents and unrelated records. The Windows GUI imported a synthetic 60-second PresentMon-format file with 2,400 intervals at 25 ms. It displayed 40.0 FPS and p95/p99 of 25 ms, automatically selected Performance, applied seven changes and restored the original bytes. Starting the live test without LMU correctly refused measurement. This is a pipeline test, not a game benchmark.
+
+The live ETW and UAC path still needs native Windows validation. The decoder accepts 64-bit DXGI v0 PresentStart and PresentMultiplaneOverlayStart events. It uses only an opaque swap chain identifier and flags from the payload. Refer to the [provider event layout](https://github.com/repnz/etw-providers-docs/blob/master/Manifests-Win10-18990/Microsoft-Windows-DXGI.xml), [ETW session documentation](https://learn.microsoft.com/en-us/windows/win32/etw/controlling-event-tracing-sessions) and [PresentMon CSV reference](https://github.com/GameTechDev/PresentMon/blob/main/PresentMon/README.md).
 
 ## Reproduce the cross-build
 
