@@ -1,0 +1,2 @@
+1ba231184a94a02255dca6b45e2b335db95fd90ccba57aa81cb96b74e20a6fa2  LMU-Lowend-Optimizer.exe
+054c8643482f18afca9ed93dabaac5db89b51bbbadb2e9e056e9c28db5e16931  LMU-Lowend-Optimizer-v0.2.0-win64.zip
